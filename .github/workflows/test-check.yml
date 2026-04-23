@@ -1,0 +1,43 @@
+name: test-check
+
+on:
+    push:
+        branches:
+            - source
+
+jobs:
+    build:
+        runs-on: self-hosted
+
+        permissions:
+            contents: write
+
+        steps:
+            - run: echo "test"
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+
+            - uses: actions/checkout@v4
+            - name: Install dependencies
+              run: npm ci
+            - run: npx playwright install chromium
+            - run: make lint
+            - run: make test
+
+            - name: setup git config
+              run: |
+                  git config user.name "Bot"
+                  git config user.email "<>"
+
+            - name: Prepare template
+              run: |
+                  git checkout --orphan main source
+                  echo '' > src/app.ts
+                  echo '' > src/cardWrapper.ts
+                  echo '' > src/setCart.ts
+                  echo '' > src/types.ts
+                  git add -A
+                  git commit --no-verify -m "Rebuild template (auto)"
+                  git push -f --no-verify --set-upstream origin main
